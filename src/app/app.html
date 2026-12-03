@@ -1,0 +1,500 @@
+<div class="flex h-screen w-full overflow-hidden bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-zinc-100">
+  <!-- Mobile Sidebar Backdrop -->
+  @if (store.sidebarOpen()) {
+    <div
+      class="fixed inset-0 z-30 bg-black/40 lg:hidden"
+      (click)="store.toggleSidebar(false)"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <!-- Left Sidebar -->
+  <aside
+    class="fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-zinc-200 bg-white transition-transform duration-200 lg:static lg:translate-x-0 dark:border-zinc-800 dark:bg-zinc-900"
+    [class.translate-x-0]="store.sidebarOpen()"
+    [class.-translate-x-full]="!store.sidebarOpen()"
+    aria-label="Workspace navigation"
+  >
+    <!-- Brand -->
+    <div class="flex h-14 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
+      <button
+        type="button"
+        (click)="store.setMode('battle')"
+        class="font-display text-base font-bold tracking-tight text-zinc-950 whitespace-nowrap shrink-0 dark:text-zinc-50"
+      >
+        OpenArena Studio
+      </button>
+      <button
+        type="button"
+        (click)="store.toggleSidebar(false)"
+        aria-label="Close sidebar"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800"
+      >
+        <mat-icon class="!text-[18px] !w-4.5 !h-4.5">close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="space-y-1 p-3">
+      @for (item of navItems; track item.id) {
+        <button
+          type="button"
+          (click)="store.setMode(item.id)"
+          class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors whitespace-nowrap"
+          [class.bg-zinc-950]="store.mode() === item.id"
+          [class.text-white]="store.mode() === item.id"
+          [class.dark:bg-zinc-100]="store.mode() === item.id"
+          [class.dark:text-zinc-950]="store.mode() === item.id"
+          [class.text-zinc-700]="store.mode() !== item.id"
+          [class.hover:bg-zinc-100]="store.mode() !== item.id"
+          [class.dark:text-zinc-300]="store.mode() !== item.id"
+          [class.dark:hover:bg-zinc-800]="store.mode() !== item.id"
+        >
+          <mat-icon class="!text-[18px] !w-4.5 !h-4.5">{{ item.icon }}</mat-icon>
+          <span>{{ item.label }}</span>
+        </button>
+      }
+    </nav>
+
+    <!-- Direct File Plugins Dock -->
+    <div class="flex-1 overflow-y-auto border-t border-zinc-200 p-3 dark:border-zinc-800">
+      <div class="flex items-center justify-between px-1 pb-2">
+        <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+          File Plugins
+        </span>
+        <span class="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+          {{ store.activePlugins().length }}/{{ store.plugins().length }}
+        </span>
+      </div>
+
+      @if (store.plugins().length === 0) {
+        <div class="rounded-lg border border-dashed border-zinc-200 p-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+          <p class="leading-relaxed">
+            Plug in .apk, .zip, .glb, .obj, .gkb, code, or image files to ground models directly.
+          </p>
+          <div class="mt-2.5 grid grid-cols-2 gap-1.5">
+            @for (sample of store.samplePlugins; track sample.filename) {
+              <button
+                type="button"
+                (click)="store.attachSamplePlugin(sample)"
+                class="rounded border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+              >
+                + {{ sample.label }}
+              </button>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="space-y-1.5">
+          @for (plugin of store.plugins(); track plugin.id) {
+            <div
+              class="flex items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-xs transition-colors"
+              [class.border-zinc-200]="plugin.enabled"
+              [class.bg-zinc-50]="plugin.enabled"
+              [class.dark:border-zinc-700]="plugin.enabled"
+              [class.dark:bg-zinc-800/70]="plugin.enabled"
+              [class.border-zinc-100]="!plugin.enabled"
+              [class.opacity-55]="!plugin.enabled"
+              [class.dark:border-zinc-800]="!plugin.enabled"
+            >
+              <button
+                type="button"
+                (click)="store.openInspector(plugin.id)"
+                class="min-w-0 flex-1 text-left"
+              >
+                <div class="truncate font-medium text-zinc-900 dark:text-zinc-100">
+                  {{ plugin.name }}
+                </div>
+                <div class="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                  {{ plugin.summary }}
+                </div>
+              </button>
+              <button
+                type="button"
+                (click)="store.togglePlugin(plugin.id)"
+                [attr.aria-label]="(plugin.enabled ? 'Disable ' : 'Enable ') + plugin.name"
+                class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-zinc-200 dark:hover:bg-zinc-700"
+              >
+                <mat-icon class="!text-[16px] !w-4 !h-4 text-emerald-600 dark:text-emerald-400">
+                  {{ plugin.enabled ? 'toggle_on' : 'toggle_off' }}
+                </mat-icon>
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="border-t border-zinc-200 px-4 py-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+      Free Models · Direct Binary & 3D Plugins
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex min-w-0 flex-1 flex-col">
+    <!-- Top Header Bar -->
+    <header class="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 sm:px-6 dark:border-zinc-800 dark:bg-zinc-900">
+      <div class="flex min-w-0 items-center gap-3">
+        <button
+          type="button"
+          (click)="store.toggleSidebar(true)"
+          aria-label="Open navigation menu"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 lg:hidden dark:text-zinc-300 dark:hover:bg-zinc-800"
+        >
+          <mat-icon>menu</mat-icon>
+        </button>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="truncate font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              {{ activeNavLabel() }}
+            </h1>
+            <span class="hidden md:inline text-xs text-zinc-500 dark:text-zinc-400 truncate">
+              · {{ activeNavDescription() }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        @if (store.mode() === 'battle' || store.mode() === 'side-by-side' || store.mode() === 'chat') {
+          <button
+            type="button"
+            (click)="resetCurrentView()"
+            class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50 transition-colors whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+          >
+            <mat-icon class="!text-[16px] !w-4 !h-4">add</mat-icon>
+            <span>{{ store.mode() === 'battle' ? 'New Round' : 'Clear' }}</span>
+          </button>
+        }
+        <button
+          type="button"
+          (click)="store.toggleTheme()"
+          [attr.aria-label]="store.darkMode() ? 'Switch to light theme' : 'Switch to dark theme'"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+        >
+          <mat-icon class="!text-[18px] !w-4.5 !h-4.5">
+            {{ store.darkMode() ? 'light_mode' : 'dark_mode' }}
+          </mat-icon>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="flex-1 overflow-y-auto">
+      <!-- BATTLE MODE -->
+      @if (store.mode() === 'battle') {
+        <div class="mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6">
+          @if (store.battleTurns().length === 0) {
+            <section class="mx-auto max-w-3xl py-6 text-center">
+              <h2 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                Blind AI Model Arena with Direct File Plugins
+              </h2>
+              <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+                Compare two anonymous free models side-by-side. Plug in APK, ZIP, GLB, OBJ, GKB, code, or image files, vote on the better output, and reveal the models.
+              </p>
+
+              <div class="mt-6 grid gap-3 text-left sm:grid-cols-2">
+                @for (scenario of starterScenarios; track scenario.title) {
+                  <button
+                    type="button"
+                    (click)="applyScenario(scenario)"
+                    class="rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-zinc-400 hover:bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/60"
+                  >
+                    <div class="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                      {{ scenario.title }}
+                    </div>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                      {{ scenario.subtitle }}
+                    </p>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+
+          @for (turn of store.battleTurns(); track turn.id; let idx = $index) {
+            <div class="space-y-4">
+              <!-- Prompt Header -->
+              <div class="rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                  <span>Prompt #{{ idx + 1 }}</span>
+                  @if (turn.pluginNames.length > 0) {
+                    <span class="font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
+                      Plugins: {{ turn.pluginNames.join(', ') }}
+                    </span>
+                  }
+                </div>
+                <p class="mt-1 text-sm font-medium text-zinc-950 dark:text-zinc-100">
+                  {{ turn.prompt }}
+                </p>
+              </div>
+
+              <!-- Dual Model Panels -->
+              <div class="grid gap-4 lg:grid-cols-2 items-stretch">
+                <!-- Model A Panel -->
+                <div class="flex flex-col rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                  <div class="flex items-center justify-between border-b border-zinc-100 px-4 py-2.5 dark:border-zinc-800">
+                    <span class="font-display text-xs font-semibold text-zinc-950 dark:text-zinc-50">
+                      {{ turn.revealed ? currentBlindModelAName() : 'Model A (Anonymous)' }}
+                    </span>
+                    @if (turn.responseA && !turn.responseA.error) {
+                      <span class="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                        {{ turn.responseA.latencyMs }} ms
+                      </span>
+                    }
+                  </div>
+                  <div class="flex-1 p-4">
+                    @if (!turn.responseA) {
+                      <div class="space-y-2">
+                        <div class="h-3.5 w-2/3 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"></div>
+                        <div class="h-3.5 w-full animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"></div>
+                        <div class="h-3.5 w-4/5 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"></div>
+                      </div>
+                    } @else if (turn.responseA.error) {
+                      <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                        {{ turn.responseA.error }}
+                      </div>
+                    } @else {
+                      <app-formatted-output [content]="turn.responseA.text" />
+                    }
+                  </div>
+                </div>
+
+                <!-- Model B Panel -->
+                <div class="flex flex-col rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                  <div class="flex items-center justify-between border-b border-zinc-100 px-4 py-2.5 dark:border-zinc-800">
+                    <span class="font-display text-xs font-semibold text-zinc-950 dark:text-zinc-50">
+                      {{ turn.revealed ? currentBlindModelBName() : 'Model B (Anonymous)' }}
+                    </span>
+                    @if (turn.responseB && !turn.responseB.error) {
+                      <span class="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                        {{ turn.responseB.latencyMs }} ms
+                      </span>
+                    }
+                  </div>
+                  <div class="flex-1 p-4">
+                    @if (!turn.responseB) {
+                      <div class="space-y-2">
+                        <div class="h-3.5 w-2/3 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"></div>
+                        <div class="h-3.5 w-full animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"></div>
+                        <div class="h-3.5 w-4/5 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"></div>
+                      </div>
+                    } @else if (turn.responseB.error) {
+                      <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                        {{ turn.responseB.error }}
+                      </div>
+                    } @else {
+                      <app-formatted-output [content]="turn.responseB.text" />
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- Voting Bar on Latest Turn when both models responded -->
+              @if (turn.responseA && turn.responseB && isTurnLatest(idx, store.battleTurns().length)) {
+                <div class="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
+                  @if (!turn.vote) {
+                    @for (v of voteOptions; track v.id) {
+                      <button
+                        type="button"
+                        (click)="store.castBattleVote(turn.id, v.id)"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 text-xs font-medium text-zinc-900 hover:border-blue-500 hover:bg-blue-50 transition-colors whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:border-blue-500 dark:hover:bg-blue-950/40"
+                      >
+                        <mat-icon class="!text-[15px] !w-4 !h-4">{{ v.icon }}</mat-icon>
+                        <span>{{ v.label }}</span>
+                      </button>
+                    }
+                  } @else {
+                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                      <span class="font-medium text-emerald-700 dark:text-emerald-400">
+                        Vote recorded · Models revealed & Elo leaderboard updated
+                      </span>
+                      <button
+                        type="button"
+                        (click)="store.newBattleRound()"
+                        class="inline-flex h-8 items-center gap-1 rounded-lg bg-zinc-950 px-3 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950"
+                      >
+                        <mat-icon class="!text-[15px] !w-4 !h-4">refresh</mat-icon>
+                        <span>Next Blind Round</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- SIDE-BY-SIDE MODE -->
+      @if (store.mode() === 'side-by-side') {
+        <div class="mx-auto flex max-w-6xl flex-col gap-5 p-4 sm:p-6">
+          <div class="grid gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
+            <div>
+              <label for="side-model-a" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Left Model
+              </label>
+              <select
+                id="side-model-a"
+                [formControl]="sideModelAControl"
+                class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-950 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              >
+                @for (m of store.models; track m.id) {
+                  <option [value]="m.id">{{ m.name }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label for="side-model-b" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Right Model
+              </label>
+              <select
+                id="side-model-b"
+                [formControl]="sideModelBControl"
+                class="mt-1 h-9 w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-950 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              >
+                @for (m of store.models; track m.id) {
+                  <option [value]="m.id">{{ m.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          @if (store.sideTurns().length === 0) {
+            <div class="rounded-xl border border-dashed border-zinc-200 bg-white/60 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+              Select any two models above, attach file plugins below if needed, and send a prompt to compare them directly.
+            </div>
+          }
+
+          @for (turn of store.sideTurns(); track turn.id) {
+            <div class="space-y-3">
+              <div class="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+                {{ turn.prompt }}
+              </div>
+              <div class="grid gap-4 lg:grid-cols-2 items-stretch">
+                <div class="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                  <div class="mb-2 flex items-center justify-between border-b border-zinc-100 pb-2 text-xs dark:border-zinc-800">
+                    <span class="font-semibold">{{ store.getModelName(store.sideModelAId()) }}</span>
+                    @if (turn.responseA) {
+                      <span class="font-mono tabular-nums text-zinc-500">{{ turn.responseA.latencyMs }} ms</span>
+                    }
+                  </div>
+                  @if (!turn.responseA) {
+                    <div class="h-16 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800"></div>
+                  } @else if (turn.responseA.error) {
+                    <div class="text-xs text-red-600 dark:text-red-400">{{ turn.responseA.error }}</div>
+                  } @else {
+                    <app-formatted-output [content]="turn.responseA.text" />
+                  }
+                </div>
+                <div class="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                  <div class="mb-2 flex items-center justify-between border-b border-zinc-100 pb-2 text-xs dark:border-zinc-800">
+                    <span class="font-semibold">{{ store.getModelName(store.sideModelBId()) }}</span>
+                    @if (turn.responseB) {
+                      <span class="font-mono tabular-nums text-zinc-500">{{ turn.responseB.latencyMs }} ms</span>
+                    }
+                  </div>
+                  @if (!turn.responseB) {
+                    <div class="h-16 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800"></div>
+                  } @else if (turn.responseB.error) {
+                    <div class="text-xs text-red-600 dark:text-red-400">{{ turn.responseB.error }}</div>
+                  } @else {
+                    <app-formatted-output [content]="turn.responseB.text" />
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- DIRECT CHAT MODE -->
+      @if (store.mode() === 'chat') {
+        <div class="mx-auto flex max-w-4xl flex-col gap-4 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+            <label for="direct-chat-model" class="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              Active Model
+            </label>
+            <select
+              id="direct-chat-model"
+              [formControl]="chatModelControl"
+              class="h-9 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-950 focus:border-blue-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+            >
+              @for (m of store.models; track m.id) {
+                <option [value]="m.id">{{ m.name }}</option>
+              }
+            </select>
+          </div>
+
+          @if (store.chatMessages().length === 0) {
+            <div class="rounded-xl border border-dashed border-zinc-200 bg-white/60 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+              Start a direct multi-turn session. Any plugged-in .apk, .zip, .glb, .obj, .gkb, or code files stay connected across turns.
+            </div>
+          }
+
+          <div class="space-y-3">
+            @for (msg of store.chatMessages(); track msg.id) {
+              @if (msg.role === 'user') {
+                <div class="ml-auto max-w-2xl rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+                  <div class="text-xs text-zinc-500 dark:text-zinc-400">
+                    You @if (msg.pluginNames && msg.pluginNames.length > 0) { · {{ msg.pluginNames.join(', ') }} }
+                  </div>
+                  <p class="mt-1 text-sm text-zinc-950 dark:text-zinc-100">{{ msg.text }}</p>
+                </div>
+              } @else {
+                <div class="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                  <div class="mb-2 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                    <span class="font-medium text-zinc-900 dark:text-zinc-100">
+                      {{ store.getModelName(msg.modelId || '') }}
+                    </span>
+                    @if (msg.latencyMs) {
+                      <span class="font-mono tabular-nums">{{ msg.latencyMs }} ms</span>
+                    }
+                  </div>
+                  @if (msg.error) {
+                    <div class="text-xs text-red-600 dark:text-red-400">{{ msg.error }}</div>
+                  } @else {
+                    <app-formatted-output [content]="msg.text" />
+                  }
+                </div>
+              }
+            }
+            @if (store.chatLoading()) {
+              <div class="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="h-4 w-2/3 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800"></div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- FREE AI TOOLS MODE -->
+      @if (store.mode() === 'tools') {
+        <app-tools-view />
+      }
+
+      <!-- LEADERBOARD MODE -->
+      @if (store.mode() === 'leaderboard') {
+        <app-leaderboard-view />
+      }
+    </main>
+
+    <!-- Bottom Prompt & Direct File Plugin Composer (for Battle, Side-by-Side, Chat) -->
+    @if (store.mode() === 'battle' || store.mode() === 'side-by-side' || store.mode() === 'chat') {
+      <div class="shrink-0 border-t border-zinc-200 bg-zinc-50/90 px-4 py-3 backdrop-blur-xs sm:px-6 dark:border-zinc-800 dark:bg-zinc-950/90">
+        <div class="mx-auto max-w-5xl">
+          <app-plugin-composer
+            #composer
+            [busy]="store.isGenerating()"
+            [submitLabel]="store.mode() === 'chat' ? 'Send' : 'Compare'"
+            (submitted)="handleComposerSubmit($event)"
+          />
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- File Plugin Inspector Modal -->
+  <app-plugin-inspector />
+</div>

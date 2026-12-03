@@ -1,0 +1,6 @@
+{
+  "name": "OpenArena Studio",
+  "description": "Free AI model arena, developer tools, and direct multi-format file plugins for APK, ZIP, GLB, OBJ, and all formats.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
